@@ -1,0 +1,35 @@
+---
+- name: Error Handling Examples
+  hosts: all
+  any_errors_fatal: false
+  max_fail_percentage: 20
+
+  tasks:
+    - name: Attempt dangerous operation
+      command: /usr/bin/dangerous-command
+      register: result
+      ignore_errors: true
+      failed_when: 
+        - result.rc != 0
+        - "'ERROR' in result.stderr"
+
+    - name: Handle failure with block
+      block:
+        - name: Try to start service
+          service:
+            name: nginx
+            state: started
+          register: service_start
+
+      rescue:
+        - name: Handle service failure
+          debug:
+            msg: "Failed to start nginx: {{ service_start.msg }}"
+          
+        - name: Send alert
+          command: /usr/bin/send-alert "Nginx failed on {{ inventory_hostname }}"
+
+      always:
+        - name: Always run this
+          debug:
+            msg: "This runs regardless of success or failure"

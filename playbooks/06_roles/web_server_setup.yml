@@ -1,0 +1,152 @@
+---
+- name: Web Server Setup
+  hosts: webservers
+  become: yes
+  gather_facts: yes
+
+  tasks:
+    - name: Install web server (Ubuntu)
+      apt:
+        name: nginx
+        state: present
+        update_cache: yes
+      when: ansible_facts['os_family'] == "Debian"
+      notify: restart nginx
+
+    - name: Install web server (RHEL/AlmaLinux)
+      dnf:
+        name:
+          - httpd
+          - mod_ssl
+          - mod_rewrite
+        state: present
+      when: ansible_facts['os_family'] == "RedHat"
+      notify: restart httpd
+
+    - name: Create web directory (Ubuntu)
+      file:
+        path: /var/www/ansible
+        state: directory
+        mode: '0755'
+        owner: www-data
+        group: www-data
+      when: ansible_facts['os_family'] == "Debian"
+
+    - name: Create web directory (RHEL/AlmaLinux)
+      file:
+        path: /var/www/ansible
+        state: directory
+        mode: '0755'
+        owner: apache
+        group: apache
+      when: ansible_facts['os_family'] == "RedHat"
+
+    - name: Copy index page
+      copy:
+        content: |
+          <!DOCTYPE html>
+          <html>
+          <head><title>Ansible Managed</title></head>
+          <body>
+              <h1>Welcome to {{ ansible_facts['hostname'] }}</h1>
+              <p>This server is managed by Ansible</p>
+              <p>OS: {{ ansible_facts['distribution'] }} {{ ansible_facts['distribution_version'] }}</p>
+              <p>IP: {{ ansible_facts['default_ipv4']['address'] }}</p>
+          </body>
+          </html>
+        dest: /var/www/ansible/index.html
+        mode: '0644'
+
+    # === Ubuntu / Debian Configuration ===
+    - name: Configure nginx site (Ubuntu)
+      copy:
+        content: |
+          server {
+              listen 80;
+              server_name {{ ansible_facts['hostname'] }};
+              root /var/www/ansible;
+              index index.html;
+          }
+        dest: /etc/nginx/sites-available/ansible
+      when: ansible_facts['os_family'] == "Debian"
+      notify: restart nginx
+
+    - name: Enable nginx site (Ubuntu)
+      file:
+        src: /etc/nginx/sites-available/ansible
+        dest: /etc/nginx/sites-enabled/ansible
+        state: link
+      when: ansible_facts['os_family'] == "Debian"
+      notify: restart nginx
+
+    - name: Disable default nginx site (Ubuntu)
+      file:
+        path: /etc/nginx/sites-enabled/default
+        state: absent
+      when: ansible_facts['os_family'] == "Debian"
+      notify: restart nginx
+
+    # === RHEL / AlmaLinux Configuration ===
+    - name: Configure Apache site (RHEL/AlmaLinux)
+      copy:
+        content: |
+          <VirtualHost *:80>
+              ServerAdmin webmaster@localhost
+              ServerName {{ ansible_facts['hostname'] }}
+              DocumentRoot /var/www/ansible
+              <Directory /var/www/ansible>
+                  Options Indexes FollowSymLinks
+                  AllowOverride All
+                  Require all granted
+              </Directory>
+              ErrorLog /var/log/httpd/ansible_error.log
+              CustomLog /var/log/httpd/ansible_access.log combined
+          </VirtualHost>
+        dest: /etc/httpd/conf.d/ansible.conf
+      when: ansible_facts['os_family'] == "RedHat"
+      notify: restart httpd
+
+    - name: Disable default welcome page (RHEL/AlmaLinux)
+      file:
+        path: /etc/httpd/conf.d/welcome.conf
+        state: absent
+      when: ansible_facts['os_family'] == "RedHat"
+      notify: restart httpd
+
+    - name: Set SELinux context for web directory (RHEL/AlmaLinux)
+      shell: |
+        sudo semanage fcontext -a -t httpd_sys_content_t "/var/www/ansible(/.*)?"
+        sudo restorecon -Rv /var/www/ansible
+      when: ansible_facts['os_family'] == "RedHat"
+      ignore_errors: yes
+
+    - name: Start and enable httpd (RHEL/AlmaLinux)
+      service:
+        name: httpd
+        state: started
+        enabled: yes
+      when: ansible_facts['os_family'] == "RedHat"
+      ignore_errors: yes
+
+    - name: Start and enable nginx (Ubuntu)
+      service:
+        name: nginx
+        state: started
+        enabled: yes
+      when: ansible_facts['os_family'] == "Debian"
+      ignore_errors: yes
+
+  handlers:
+    - name: restart nginx
+      service:
+        name: nginx
+        state: restarted
+      when: ansible_facts['os_family'] == "Debian"
+      ignore_errors: yes
+
+    - name: restart httpd
+      service:
+        name: httpd
+        state: restarted
+      when: ansible_facts['os_family'] == "RedHat"
+      ignore_errors: yes

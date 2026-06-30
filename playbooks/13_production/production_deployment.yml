@@ -1,0 +1,33 @@
+---
+- name: Production Deployment Pipeline
+  hosts: all
+  become: yes
+  serial: 1  # Rolling update
+  pre_tasks:
+    - name: Backup configuration
+      archive:
+        path: /etc/app
+        dest: /tmp/backup_{{ ansible_date_time.date }}.tar.gz
+
+  tasks:
+    - name: Deploy new version
+      include_role:
+        name: app_deploy
+
+    - name: Health check
+      uri:
+        url: "http://{{ ansible_default_ipv4.address }}:8080/health"
+        status_code: 200
+      register: health_check
+      until: health_check.status == 200
+      retries: 10
+      delay: 5
+
+  post_tasks:
+    - name: Update monitoring
+      include_role:
+        name: monitoring_update
+
+    - name: Deployment notification
+      debug:
+        msg: "Deployment complete on {{ inventory_hostname }}"

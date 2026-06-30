@@ -1,0 +1,58 @@
+---
+- name: AWX Tower Setup
+  hosts: control
+  become: yes
+
+  vars:
+    awx_version: "23.0.0"
+    awx_namespace: awx
+    awx_pod: awx
+
+  tasks:
+    - name: Install Docker (if not present)
+      package:
+        name:
+          - docker
+          - docker-compose
+        state: present
+      when: ansible_os_family == "Debian"
+
+    - name: Enable Docker service
+      systemd:
+        name: docker
+        enabled: yes
+        state: started
+
+    - name: Create AWX directory
+      file:
+        path: /opt/awx
+        state: directory
+        mode: '0755'
+
+    - name: Clone AWX repository
+      git:
+        repo: https://github.com/ansible/awx.git
+        dest: /opt/awx
+        version: "{{ awx_version }}"
+
+    - name: Create inventory file
+      copy:
+        dest: /opt/awx/inventory
+        content: |
+          [local]
+          localhost ansible_connection=local
+
+    - name: Run AWX installer
+      shell: |
+        cd /opt/awx/installer
+        ansible-playbook -i inventory install.yml
+      args:
+        creates: /opt/awx/installer/.success
+
+    - name: Display AWX access details
+      debug:
+        msg:
+          - "AWX is installed!"
+          - "Access at: http://{{ ansible_default_ipv4.address }}:8080"
+          - "Username: admin"
+          - "Password: password"

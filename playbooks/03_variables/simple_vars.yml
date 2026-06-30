@@ -1,0 +1,45 @@
+---
+- name: Simple Variables Example
+  hosts: all
+  
+  vars:
+    my_message: "Hello from Ansible!"
+    my_number: 42
+    my_list:
+      - item1
+      - item2
+      - item3
+    my_dict:
+      key1: value1
+      key2: value2
+
+  tasks:
+    - name: Display string variable
+      debug:
+        msg: "{{ my_message }}"
+
+    - name: Display number variable
+      debug:
+        msg: "The number is {{ my_number }}"
+
+    - name: Display list variable
+      debug:
+        msg: "List items: {{ my_list }}"
+
+    - name: Display dictionary variable
+      debug:
+        msg: "Dictionary: {{ my_dict }}"
+
+    - name: Display specific dict value
+      debug:
+        msg: "Key1 value: {{ my_dict['key1'] }}"
+
+    - name: Loop through list
+      debug:
+        msg: "Item: {{ item }}"
+      loop: "{{ my_list }}"
+
+    - name: Loop through dict
+      debug:
+        msg: "Key: {{ item.key }}, Value: {{ item.value }}"
+      loop: "{{ my_dict | dict2items }}"

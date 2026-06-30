@@ -1,0 +1,15 @@
+---
+plugin: aws_ec2
+regions:
+  - us-east-1
+  - us-west-2
+keyed_groups:
+  - key: tags.Role
+    prefix: role
+  - key: tags.Environment
+    prefix: env
+  - key: placement.region
+    prefix: aws_region
+filters:
+  instance-state-name: running
+  tag:Environment: production

@@ -1,0 +1,56 @@
+---
+- name: Jinja2 Template Examples
+  hosts: all
+  become: yes
+
+  vars:
+    nginx_config:
+      user: www-data
+      worker_processes: "{{ ansible_processor_cores }}"
+      worker_connections: 1024
+      sites:
+        - name: example.com
+          port: 80
+          root: /var/www/example
+        - name: test.com
+          port: 8080
+          root: /var/www/test
+
+  tasks:
+    - name: Create config directory
+      file:
+        path: /etc/nginx/conf.d
+        state: directory
+        mode: '0755'
+      when: ansible_os_family == "Debian"
+
+    - name: Generate nginx config with Jinja2
+      template:
+        src: nginx.conf.j2
+        dest: /etc/nginx/nginx.conf
+        mode: '0644'
+      when: ansible_os_family == "Debian"
+
+    - name: Generate site configs
+      template:
+        src: site.conf.j2
+        dest: "/etc/nginx/conf.d/{{ item.name }}.conf"
+        mode: '0644'
+      loop: "{{ nginx_config.sites }}"
+      when: ansible_os_family == "Debian"
+
+    - name: Generate web page
+      template:
+        src: web_page.html.j2
+        dest: "/var/www/html/index.html"
+        mode: '0644'
+      when: ansible_os_family == "Debian"
+      vars:
+        title: "Jinja2 Demo"
+        content: "This page was generated with Jinja2 templates!"
+
+  handlers:
+    - name: restart nginx
+      service:
+        name: nginx
+        state: restarted

@@ -1,0 +1,50 @@
+---
+- name: Simple HTTP Server (Python)
+  hosts: webservers
+  become: yes
+
+  tasks:
+    - name: Install Python (Ubuntu)
+      apt:
+        name: python3
+        state: present
+      when: ansible_facts['os_family'] == "Debian"
+
+    - name: Install Python (RHEL)
+      dnf:
+        name: python3
+        state: present
+      when: ansible_facts['os_family'] == "RedHat"
+
+    - name: Create web directory
+      file:
+        path: /var/www/html
+        state: directory
+        mode: '0755'
+
+    - name: Create index.html
+      copy:
+        content: |
+          <h1>Welcome to {{ ansible_facts['hostname'] }}</h1>
+          <p>Running Python HTTP Server</p>
+          <p>OS: {{ ansible_facts['distribution'] }}</p>
+          <p>Managed by Ansible</p>
+        dest: /var/www/html/index.html
+        mode: '0644'
+
+    - name: Start Python HTTP Server (background)
+      shell: |
+        cd /var/www/html
+        nohup python3 -m http.server 8080 > /dev/null 2>&1 &
+      args:
+        creates: /tmp/http_server.pid
+
+    - name: Verify HTTP server is running
+      shell: |
+        ps aux | grep "python3 -m http.server" | grep -v grep
+      register: http_process
+
+    - name: Show HTTP server status
+      debug:
+        msg: "HTTP server running on port 8080"
+      when: http_process.stdout != ""

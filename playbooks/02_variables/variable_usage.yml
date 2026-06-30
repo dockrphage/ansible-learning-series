@@ -1,0 +1,25 @@
+---
+- name: Variables and Facts
+  hosts: all
+  vars:
+    app_name: myapp
+    app_port: 8080
+    app_env: production
+
+  tasks:
+    - name: Display variables
+      debug:
+        msg: 
+          - "Application: {{ app_name }}"
+          - "Port: {{ app_port }}"
+          - "Environment: {{ app_env }}"
+          - "OS Family: {{ ansible_os_family }}"
+          - "IP Address: {{ ansible_default_ipv4.address }}"
+
+    - name: Set fact dynamically
+      set_fact:
+        deployment_path: "/opt/{{ app_name }}"
+
+    - name: Show dynamic fact
+      debug:
+        var: deployment_path

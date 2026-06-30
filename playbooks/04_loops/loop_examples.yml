@@ -1,0 +1,52 @@
+---
+- name: Loop Examples
+  hosts: all
+  become: yes
+
+  vars:
+    packages:
+      - name: nginx
+        state: present
+      - name: postgresql
+        state: present
+      - name: redis
+        state: present
+
+  tasks:
+    - name: Create multiple users
+      user:
+        name: "{{ item }}"
+        state: present
+        shell: /bin/bash
+      loop:
+        - deployer
+        - monitor
+        - backup
+      when: ansible_facts['os_family'] == "Debian"
+
+    - name: Create multiple users on RHEL
+      user:
+        name: "{{ item }}"
+        state: present
+        shell: /bin/bash
+      loop:
+        - deployer
+        - monitor
+        - backup
+      when: ansible_facts['os_family'] == "RedHat"
+
+    - name: Install multiple packages
+      package:
+        name: "{{ item.name }}"
+        state: "{{ item.state }}"
+      loop: "{{ packages }}"
+
+    - name: Loop with index
+      debug:
+        msg: "User {{ index }} is {{ item }}"
+      loop:
+        - alice
+        - bob
+        - charlie
+      loop_control:
+        index_var: index

@@ -1,0 +1,52 @@
+---
+- name: Facts and Gathering Examples
+  hosts: all
+  gather_facts: yes
+
+  tasks:
+    - name: Display all facts
+      debug:
+        var: ansible_facts
+
+    - name: Display specific facts
+      debug:
+        msg:
+          - "Hostname: {{ ansible_hostname }}"
+          - "Distribution: {{ ansible_distribution }}"
+          - "Version: {{ ansible_distribution_version }}"
+          - "OS Family: {{ ansible_os_family }}"
+          - "Architecture: {{ ansible_architecture }}"
+          - "Kernel: {{ ansible_kernel }}"
+          - "CPU Cores: {{ ansible_processor_cores }}"
+          - "Total Memory: {{ ansible_memtotal_mb }} MB"
+          - "Free Memory: {{ ansible_memfree_mb }} MB"
+          - "IP Address: {{ ansible_default_ipv4.address }}"
+          - "Networks: {{ ansible_interfaces }}"
+
+    - name: Gather only network facts
+      setup:
+        gather_subset:
+          - network
+
+    - name: Display network facts
+      debug:
+        var: ansible_default_ipv4
+
+    - name: Create fact based on OS
+      set_fact:
+        web_package: "{{ 'nginx' if ansible_os_family == 'Debian' else 'httpd' }}"
+        web_service: "{{ 'nginx' if ansible_os_family == 'Debian' else 'httpd' }}"
+
+    - name: Show dynamic fact
+      debug:
+        msg: "Web package for this OS: {{ web_package }}"
+
+    - name: Conditional based on facts
+      debug:
+        msg: "This is an Ubuntu system with memory {{ ansible_memtotal_mb }} MB"
+      when: ansible_distribution == "Ubuntu"
+
+    - name: Conditional for RHEL family
+      debug:
+        msg: "This is a RHEL family system (CentOS/RHEL/Rocky/AlmaLinux)"
+      when: ansible_os_family == "RedHat"

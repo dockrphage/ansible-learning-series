@@ -1,0 +1,30 @@
+[all]
+node1 ansible_host=192.168.1.50 ansible_user=ansible ansible_password=ansible ansible_become_password=ansible
+node2 ansible_host=192.168.1.51 ansible_user=ansible ansible_password=ansible ansible_become_password=ansible
+node3 ansible_host=192.168.1.52 ansible_user=ansible ansible_password=ansible ansible_become_password=ansible
+node4 ansible_host=192.168.1.53 ansible_user=ansible ansible_password=ansible ansible_become_password=ansible
+node5 ansible_host=192.168.1.54 ansible_user=ansible ansible_password=ansible ansible_become_password=ansible
+
+[webservers]
+node2
+node3
+
+[databases]
+node4
+node5
+
+[control]
+node1
+
+[ubuntu]
+node1
+node3
+node5
+
+[almalinux]
+node2
+node4
+
+[all:vars]
+ansible_ssh_common_args='-o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null'
+ansible_python_interpreter=/usr/bin/python3

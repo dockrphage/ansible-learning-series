@@ -1,0 +1,23 @@
+---
+- name: Package Management Basics
+  hosts: all
+  tasks:
+    - name: Update package cache (Ubuntu)
+      apt:
+        update_cache: yes
+      when: ansible_distribution == "Ubuntu"
+
+    - name: Update package cache (CentOS)
+      dnf:
+        update_cache: yes
+      when: ansible_distribution == "CentOS"
+
+    - name: Install common packages
+      package:
+        name:
+          - git
+          - vim
+          - curl
+          - wget
+          - net-tools
+        state: present

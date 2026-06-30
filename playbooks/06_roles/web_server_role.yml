@@ -1,0 +1,21 @@
+---
+- name: Deploy Web Server Role
+  hosts: webservers
+  roles:
+    - common
+    - webserver
+    - security
+
+- name: Configure Load Balancer
+  hosts: loadbalancers
+  roles:
+    - common
+    - loadbalancer
+    - security
+
+- name: Setup Monitoring
+  hosts: monitoring
+  roles:
+    - common
+    - monitoring
+    - security

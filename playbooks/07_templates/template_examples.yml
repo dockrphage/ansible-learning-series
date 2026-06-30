@@ -1,0 +1,39 @@
+---
+- name: Template Examples
+  hosts: all
+  become: yes
+
+  vars:
+    app_config:
+      server_name: "{{ ansible_hostname }}"
+      port: 8080
+      environment: production
+      workers: 4
+
+  tasks:
+    - name: Create config directory
+      file:
+        path: /etc/ansible_app
+        state: directory
+        mode: '0755'
+
+    - name: Generate config from template
+      template:
+        src: app_config.j2
+        dest: /etc/ansible_app/config.yml
+        mode: '0644'
+      vars:
+        config: "{{ app_config }}"
+
+    - name: Generate index page from template
+      template:
+        src: index.html.j2
+        dest: /var/www/html/index.html
+        mode: '0644'
+      when: ansible_os_family == "Debian"
+
+  handlers:
+    - name: restart web server
+      service:
+        name: nginx
+        state: restarted

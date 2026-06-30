@@ -1,0 +1,74 @@
+---
+- name: Variables Usage Examples
+  hosts: all
+  gather_facts: yes
+  
+  vars:
+    app_name: myapp
+    app_port: 8080
+    app_env: production  # Fixed: no self-reference
+    users:
+      - name: alice
+        role: admin
+      - name: bob
+        role: developer
+
+  tasks:
+    - name: Display variables
+      debug:
+        msg:
+          - "Application: {{ app_name }}"
+          - "Port: {{ app_port }}"
+          - "Environment: {{ app_env }}"
+          - "OS Family: {{ ansible_facts['os_family'] }}"
+          - "IP Address: {{ ansible_facts['default_ipv4']['address'] }}"
+          - "Hostname: {{ ansible_facts['hostname'] }}"
+
+    - name: Set fact dynamically
+      set_fact:
+        deployment_path: "/opt/{{ app_name }}"
+        timestamp: "{{ ansible_facts['date_time']['iso8601'] }}"
+
+    - name: Show dynamic facts
+      debug:
+        var: deployment_path
+
+    - name: Loop through users
+      debug:
+        msg: "User {{ item.name }} has role {{ item.role }}"
+      loop: "{{ users }}"
+
+    - name: Create user accounts on Ubuntu
+      become: yes
+      user:
+        name: "{{ item.name }}"
+        comment: "{{ item.role }}"
+        state: present
+        shell: /bin/bash
+      loop: "{{ users }}"
+      when: ansible_facts['os_family'] == "Debian"
+
+    - name: Create user accounts on RHEL
+      become: yes
+      user:
+        name: "{{ item.name }}"
+        comment: "{{ item.role }}"
+        state: present
+        shell: /bin/bash
+      loop: "{{ users }}"
+      when: ansible_facts['os_family'] == "RedHat"
+
+    - name: Conditional task based on environment
+      debug:
+        msg: "This is a PRODUCTION environment - be careful!"
+      when: app_env == "production"
+
+    - name: Override environment variable
+      set_fact:
+        app_env: "staging"
+      when: app_env == "production"
+
+    - name: Conditional task for staging
+      debug:
+        msg: "This is a STAGING environment - safe to test"
+      when: app_env == "staging"

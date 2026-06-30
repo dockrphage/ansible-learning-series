@@ -1,0 +1,110 @@
+---
+- name: Handler Examples
+  hosts: all
+  become: yes
+
+  vars:
+    web_package: "{{ 'nginx' if ansible_facts['os_family'] == 'Debian' else 'httpd' }}"
+    web_service: "{{ 'nginx' if ansible_facts['os_family'] == 'Debian' else 'httpd' }}"
+    config_path: "{{ '/etc/nginx/sites-available/default' if ansible_facts['os_family'] == 'Debian' else '/etc/httpd/conf.d/ansible.conf' }}"
+    web_root: "{{ '/var/www/html' if ansible_facts['os_family'] == 'Debian' else '/var/www/html' }}"
+
+  tasks:
+    - name: Install web server
+      package:
+        name: "{{ web_package }}"
+        state: present
+      notify:
+        - start web server
+        - enable web server
+
+    - name: Create web root directory
+      file:
+        path: "{{ web_root }}"
+        state: directory
+        mode: '0755'
+        owner: www-data
+        group: www-data
+      when: ansible_facts['os_family'] == "Debian"
+
+    - name: Create web root directory (RHEL)
+      file:
+        path: "{{ web_root }}"
+        state: directory
+        mode: '0755'
+        owner: apache
+        group: apache
+      when: ansible_facts['os_family'] == "RedHat"
+
+    - name: Copy nginx configuration (Ubuntu)
+      copy:
+        content: |
+          server {
+              listen 80 default_server;
+              listen [::]:80 default_server;
+
+              root /var/www/html;
+              index index.html;
+
+              server_name _;
+
+              location / {
+                  try_files $uri $uri/ =404;
+              }
+          }
+        dest: "{{ config_path }}"
+      notify: restart web server
+      when: ansible_facts['os_family'] == "Debian"
+
+    - name: Copy Apache configuration (RHEL)
+      copy:
+        content: |
+          <VirtualHost *:80>
+              ServerAdmin webmaster@localhost
+              DocumentRoot /var/www/html
+              ErrorLog /var/log/httpd/error.log
+              CustomLog /var/log/httpd/access.log combined
+          </VirtualHost>
+        dest: "{{ config_path }}"
+      notify: restart web server
+      when: ansible_facts['os_family'] == "RedHat"
+
+    - name: Update index.html
+      copy:
+        content: |
+          <h1>Welcome to {{ ansible_facts['hostname'] }}</h1>
+          <p>Managed by Ansible</p>
+          <p>OS: {{ ansible_facts['distribution'] }} {{ ansible_facts['distribution_version'] }}</p>
+          <p>IP: {{ ansible_facts['default_ipv4']['address'] }}</p>
+        dest: "{{ web_root }}/index.html"
+        mode: '0644'
+      notify: restart web server
+
+    - name: Display web server status
+      debug:
+        msg: "Web server configured on {{ ansible_facts['hostname'] }}"
+
+  handlers:
+    - name: start web server
+      service:
+        name: "{{ web_service }}"
+        state: started
+      ignore_errors: yes
+
+    - name: enable web server
+      service:
+        name: "{{ web_service }}"
+        enabled: yes
+      ignore_errors: yes
+
+    - name: restart web server
+      service:
+        name: "{{ web_service }}"
+        state: restarted
+      ignore_errors: yes
+
+    - name: reload web server
+      service:
+        name: "{{ web_service }}"
+        state: reloaded
+      ignore_errors: yes
